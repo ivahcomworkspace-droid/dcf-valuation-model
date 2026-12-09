@@ -37,13 +37,23 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="Quilet Terminal API & Valuation Engine",
     version="2.0.0",
-    description="Institutional-grade valuation backend API serving the Quilet Terminal frontend and pure fin_engine models."
+    description="Institutional-grade valuation backend API serving the Quilet Terminal frontend (https://quilet.ivahgroup.com) and pure fin_engine models.",
+    servers=[
+        {"url": "https://quilet.ivahgroup.com", "description": "Production Server"},
+        {"url": "http://localhost:8000", "description": "Local Development Server"},
+    ],
 )
 
-# Enable CORS for all origins, methods, and headers
+# Enable CORS for production, secondary, and local development origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "https://quilet.ivahgroup.com",
+        "https://ivahgroup.com",
+        "https://quilet-terminal.onrender.com",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -50,15 +50,24 @@ dcf-valuation-model/
 
 ---
 
+## 🌐 Live Production Deployment
+
+* **Quilet Terminal 2.0 Web App**: `https://quilet.ivahgroup.com`
+* **Production Swagger UI**: `https://quilet.ivahgroup.com/docs`
+* **Production ReDoc**: `https://quilet.ivahgroup.com/redoc`
+
+---
+
 ## ⚡ REST API Endpoints (`api/main.py`)
 
-Run the standalone FastAPI backend server:
+Run the standalone FastAPI backend server locally:
 ```powershell
 uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 Interactive API documentation is automatically accessible at:
-* Swagger UI: `http://localhost:8000/docs`
-* ReDoc: `http://localhost:8000/redoc`
+* Production Swagger UI: `https://quilet.ivahgroup.com/docs`
+* Local Swagger UI: `http://localhost:8000/docs`
+* Local ReDoc: `http://localhost:8000/redoc`
 
 ### Endpoints Overview
 
