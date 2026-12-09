@@ -118,7 +118,31 @@ def test_reverse_dcf_endpoint():
     assert pytest.approx(data["implied_growth_rate"], abs=1e-4) == 0.08
     assert pytest.approx(data["implied_growth_rate_pct"], abs=1e-2) == 8.00
     assert data["pricing_error"] < 1e-3
+    assert "bracket_used" in data
+    assert isinstance(data["bracket_used"], list)
+    assert len(data["bracket_used"]) == 2
+    assert "residual" in data
+    assert pytest.approx(data["residual"], abs=1e-3) == data["pricing_error"]
     assert "brentq" in data["solver_method"].lower() or "binary" in data["solver_method"].lower()
+
+
+def test_reverse_dcf_unable_to_bracket_422():
+    """Verifies that an unbracketable target price returns HTTP 422 with a plain-English message."""
+    payload = {
+        "target_price": 1e9,  # Impossibly high target price for base_fcff=100 (cannot be bracketed)
+        "base_fcff": 100.0,
+        "wacc": 0.09,
+        "perpetual_growth": 0.025,
+        "shares": 20.0,
+        "cash": 50.0,
+        "debt": 200.0
+    }
+    response = client.post("/api/v1/valuation/reverse-dcf", json=payload)
+    assert response.status_code == 422
+    data = response.json()
+    assert "detail" in data
+    assert "bracket" in data["detail"].lower()
+
 
 
 def test_dupont_endpoint_single_period():
@@ -170,6 +194,27 @@ def test_dupont_endpoint_with_attribution():
     sum_effects = attr["margin_effect"] + attr["turnover_effect"] + attr["leverage_effect"]
     assert pytest.approx(sum_effects, abs=1e-5) == attr["delta_roe"]
     assert pytest.approx(attr["margin_effect"], abs=1e-5) == 0.10
+
+    # Shapley attribution verification
+    assert "shapley_margin_effect" in attr
+    shapley_sum = attr["shapley_margin_effect"] + attr["shapley_turnover_effect"] + attr["shapley_leverage_effect"]
+    assert pytest.approx(shapley_sum, abs=1e-5) == attr["delta_roe"]
+
+
+def test_dupont_endpoint_negative_equity_rejected():
+    """Verifies that negative equity is rejected with HTTP 400."""
+    payload = {
+        "current": {
+            "net_income": 50.0,
+            "revenue": 500.0,
+            "total_assets": 1000.0,
+            "shareholders_equity": -150.0
+        }
+    }
+    response = client.post("/api/v1/analysis/dupont", json=payload)
+    assert response.status_code == 400
+    assert "negative" in response.json()["detail"].lower()
+
 
 
 def test_sensitivity_matrix_endpoint():

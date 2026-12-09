@@ -286,6 +286,17 @@
         </div>
       </header>
 
+      <!-- Illustrative Inputs Notice Banner -->
+      <div id="illustrativeNoticeBanner" class="bg-amber-500/10 border-b border-amber-500/20 px-5 py-2 text-xs font-mono text-amber-300 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="font-semibold">Illustrative inputs. Not live company data.</span>
+        </div>
+        <span class="text-[10px] text-amber-400/80 uppercase tracking-wider hidden sm:inline">Baseline / Preset Model</span>
+      </div>
+
       <!-- ====================================================================== -->
       <!-- TAB 1: EXECUTIVE DASHBOARD (id="view-dashboard")                       -->
       <!-- ====================================================================== -->
@@ -782,9 +793,10 @@
               </div>
             </div>
 
-            <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-mono text-slate-400">
-              <span>Iterations: <strong id="solvedIterations" class="text-slate-200">9</strong></span>
-              <span>Pricing Error: <strong id="solvedPricingError" class="text-emerald-400">&lt; 1e-4</strong></span>
+            <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between text-xs font-mono text-slate-400 gap-2">
+              <span>Bracket: <strong id="solvedBracket" class="text-slate-200">—</strong></span>
+              <span>Iterations: <strong id="solvedIterations" class="text-slate-200">—</strong></span>
+              <span>Pricing Error: <strong id="solvedPricingError" class="text-emerald-400">—</strong></span>
             </div>
           </div>
 
@@ -847,6 +859,16 @@
           </div>
         </section>
 
+        <!-- Negative Equity Warning Alert -->
+        <div id="dupontNegativeEquityWarning" class="hidden p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-mono text-xs flex items-center gap-2">
+          <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div>
+            <strong>Negative Shareholders' Equity Warning:</strong> Company has negative book net worth (<span id="dupontNegativeEquityVal">—</span>), indicating balance sheet insolvency. Standard ROE decomposition is mathematically distorted.
+          </div>
+        </div>
+
         <!-- Top Aggregate ROE Banner -->
         <section class="glass-card-highlight rounded-2xl p-5 border border-violet-500/40">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -859,7 +881,7 @@
             </div>
             <div class="text-right text-xs font-mono text-slate-400">
               <span>Baseline ROE: <strong id="dupontBaseRoeVal" class="text-slate-200">20.0%</strong></span>
-              <span class="block text-[11px] text-slate-500 mt-0.5">Sequential attribution enabled</span>
+              <span class="block text-[11px] text-slate-500 mt-0.5">Sequential & Shapley attribution enabled</span>
             </div>
           </div>
         </section>
@@ -891,11 +913,14 @@
           </div>
         </section>
 
-        <!-- Step-by-Step Zero-Residual Delta Attribution Diagnostic -->
+        <!-- Sequential Delta Attribution Diagnostic -->
         <section class="glass-card rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-white tracking-tight">Step-by-Step Zero-Residual Delta Attribution</h3>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">&Sigma; Effects &equiv; &Delta;ROE Exactly</span>
+            <div>
+              <h3 class="text-sm font-semibold text-white tracking-tight">Sequential Path Delta Attribution</h3>
+              <p class="text-[11px] text-slate-400 font-mono mt-0.5">Exact path-dependent substitution: Margin &rarr; Turnover &rarr; Leverage</p>
+            </div>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-slate-400 border border-white/10">&Sigma; Sequential &equiv; &Delta;ROE Exactly</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
@@ -921,6 +946,43 @@
               <span id="dupontLeverageEffect" class="text-lg font-bold text-slate-200 block">0.0%</span>
               <span id="dupontLeverageContribution" class="text-[11px] text-slate-400 block">0.0% of &Delta;ROE</span>
               <span class="text-[10px] text-slate-500 block">Margin<sub>1</sub> &times; Turnover<sub>1</sub> &times; &Delta;Lev</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Order-Averaged (Shapley) Attribution Diagnostic -->
+        <section class="glass-card rounded-2xl p-5 space-y-4 border border-violet-500/20">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-white tracking-tight">Order-Averaged (Shapley) Attribution</h3>
+              <p class="text-[11px] text-slate-400 font-mono mt-0.5">Symmetric average across all 6 factor orderings (eliminates arbitrary sequence bias)</p>
+            </div>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30">&Sigma; Shapley &equiv; &Delta;ROE Exactly</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
+            <!-- Shapley Margin Effect -->
+            <div class="p-3.5 rounded-xl bg-obsidian-900 border border-white/5 space-y-1">
+              <span class="text-[10px] text-slate-500 uppercase block">SHAPLEY MARGIN EFFECT</span>
+              <span id="dupontShapleyMarginEffect" class="text-lg font-bold text-emerald-400 block">—</span>
+              <span id="dupontShapleyMarginContrib" class="text-[11px] text-slate-400 block">— of &Delta;ROE</span>
+              <span class="text-[10px] text-slate-500 block">Averaged over 6 factor permutations</span>
+            </div>
+
+            <!-- Shapley Turnover Effect -->
+            <div class="p-3.5 rounded-xl bg-obsidian-900 border border-white/5 space-y-1">
+              <span class="text-[10px] text-slate-500 uppercase block">SHAPLEY TURNOVER EFFECT</span>
+              <span id="dupontShapleyTurnoverEffect" class="text-lg font-bold text-slate-200 block">—</span>
+              <span id="dupontShapleyTurnoverContrib" class="text-[11px] text-slate-400 block">— of &Delta;ROE</span>
+              <span class="text-[10px] text-slate-500 block">Averaged over 6 factor permutations</span>
+            </div>
+
+            <!-- Shapley Leverage Effect -->
+            <div class="p-3.5 rounded-xl bg-obsidian-900 border border-white/5 space-y-1">
+              <span class="text-[10px] text-slate-500 uppercase block">SHAPLEY LEVERAGE EFFECT</span>
+              <span id="dupontShapleyLeverageEffect" class="text-lg font-bold text-slate-200 block">—</span>
+              <span id="dupontShapleyLeverageContrib" class="text-[11px] text-slate-400 block">— of &Delta;ROE</span>
+              <span class="text-[10px] text-slate-500 block">Averaged over 6 factor permutations</span>
             </div>
           </div>
         </section>
@@ -982,6 +1044,11 @@
         </section>
 
       </div>
+
+      <!-- Analytical Tool Disclaimer Footer -->
+      <footer class="py-4 px-5 border-t border-white/5 text-center text-xs font-mono text-slate-500 bg-obsidian-900/40">
+        Analytical tool, not investment advice
+      </footer>
 
     </main>
 
@@ -1129,6 +1196,8 @@
     const solvedTargetEquity = document.getElementById('solvedTargetEquity');
     const solvedIterations = document.getElementById('solvedIterations');
     const solvedPricingError = document.getElementById('solvedPricingError');
+    const solvedBracket = document.getElementById('solvedBracket');
+    const illustrativeNoticeBanner = document.getElementById('illustrativeNoticeBanner');
 
     // DOM Elements - DuPont View
     const dupontRoeVal = document.getElementById('dupontRoeVal');
@@ -1143,6 +1212,14 @@
     const dupontTurnoverContribution = document.getElementById('dupontTurnoverContribution');
     const dupontLeverageEffect = document.getElementById('dupontLeverageEffect');
     const dupontLeverageContribution = document.getElementById('dupontLeverageContribution');
+    const dupontNegativeEquityWarning = document.getElementById('dupontNegativeEquityWarning');
+    const dupontNegativeEquityVal = document.getElementById('dupontNegativeEquityVal');
+    const dupontShapleyMarginEffect = document.getElementById('dupontShapleyMarginEffect');
+    const dupontShapleyMarginContrib = document.getElementById('dupontShapleyMarginContrib');
+    const dupontShapleyTurnoverEffect = document.getElementById('dupontShapleyTurnoverEffect');
+    const dupontShapleyTurnoverContrib = document.getElementById('dupontShapleyTurnoverContrib');
+    const dupontShapleyLeverageEffect = document.getElementById('dupontShapleyLeverageEffect');
+    const dupontShapleyLeverageContrib = document.getElementById('dupontShapleyLeverageContrib');
 
     // DOM Elements - 2D Heatmap View
     const matrixTableBody = document.getElementById('matrixTableBody');
@@ -1458,7 +1535,12 @@
 
         if (!response.ok) {
           const err = await response.json();
-          console.warn('Reverse DCF Warning:', err.detail);
+          const detail = err.detail || 'Reverse DCF error';
+          console.warn('Reverse DCF Warning:', detail);
+          solvedImpliedGrowth.textContent = 'Unsolvable';
+          if (solvedBracket) solvedBracket.textContent = 'Bracket exhausted';
+          solvedIterations.textContent = '—';
+          solvedPricingError.textContent = '—';
           return;
         }
 
@@ -1473,46 +1555,77 @@
         solvedTargetEquity.textContent = fmt(data.target_equity_value, 0) + 'M';
         solvedMethodTag.textContent = data.solver_method;
         solvedIterations.textContent = data.iterations;
-        solvedPricingError.textContent = Math.abs(data.pricing_error) < 0.001 ? '< 1e-4' : fmt(data.pricing_error, 3);
 
-        // Generate Sensitivity Curve (Price vs Implied Growth)
-        generateReverseDCFCurve(targetPrice, data.implied_growth_rate_pct);
+        if (solvedBracket && data.bracket_used) {
+          solvedBracket.textContent = `[${(data.bracket_used[0] * 100).toFixed(0)}%, ${(data.bracket_used[1] * 100).toFixed(0)}%]`;
+        }
+
+        const errVal = (data.residual !== undefined && data.residual !== null) ? data.residual : (data.pricing_error || 0);
+        solvedPricingError.textContent = Number(errVal).toExponential(1);
+
+        // Generate Sensitivity Curve (Price vs Implied Growth) dynamically via solver grid
+        await generateReverseDCFCurve(targetPrice, data.implied_growth_rate_pct);
 
       } catch (err) {
         console.error('Failed to solve reverse DCF:', err);
       }
     }
 
-    // Generates continuous price vs growth sensitivity curve using forward DCF points
-    function generateReverseDCFCurve(activePrice, activeGrowthPct) {
+    // Generates dynamic price vs growth sensitivity curve by calling solver over price grid around active price (0.5x to 1.5x)
+    async function generateReverseDCFCurve(activePrice, activeGrowthPct) {
       if (!reverseDCFChartInstance) return;
 
-      const growthSweep = [-15, -10, -5, 0, 5, 8, 12, 16, 20, 25, 30];
-      const labels = [];
-      const dataPoints = [];
+      const multipliers = [0.5, 0.65, 0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.5];
+      const priceGrid = multipliers.map(m => Number((activePrice * m).toFixed(2)));
 
-      // Forward compute prices across growth points
-      growthSweep.forEach(g => {
-        const gDec = g / 100.0;
-        let sumPV = 0;
-        let cf = state.baseFCFF;
-        for (let t = 1; t <= 5; t++) {
-          cf *= (1.0 + gDec);
-          sumPV += cf / Math.pow(1.0 + state.wacc / 100.0, t);
+      const solvePromises = priceGrid.map(async (p) => {
+        // If exact or very close to active price, reuse solved activeGrowthPct
+        if (Math.abs(p - activePrice) < 0.05 && activeGrowthPct !== undefined) {
+          return { price: p, growth: activeGrowthPct, isActive: true };
         }
-        const cf5 = cf;
-        const tv = (cf5 * (1.0 + state.perpetualGrowth / 100.0)) / ((state.wacc - state.perpetualGrowth) / 100.0);
-        const pvTV = tv / Math.pow(1.0 + state.wacc / 100.0, 5);
-        const ev = sumPV + pvTV;
-        const eqVal = ev - state.debt + state.cash;
-        const p = Math.max(1, eqVal / state.shares);
-
-        labels.push(Math.round(p));
-        dataPoints.push(Number(g.toFixed(1)));
+        try {
+          const res = await fetch('/api/v1/valuation/reverse-dcf', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              target_price: p,
+              base_fcff: state.baseFCFF,
+              wacc: state.wacc / 100.0,
+              perpetual_growth: state.perpetualGrowth / 100.0,
+              shares: state.shares,
+              cash: state.cash,
+              debt: state.debt
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            return { price: p, growth: data.implied_growth_rate_pct, isActive: false };
+          }
+        } catch (e) {
+          console.warn('Grid reverse DCF solve failed for price', p, e);
+        }
+        return null;
       });
+
+      const solvedPoints = (await Promise.all(solvePromises)).filter(pt => pt !== null);
+      if (solvedPoints.length === 0) return;
+
+      // Sort by price ascending
+      solvedPoints.sort((a, b) => a.price - b.price);
+
+      const labels = solvedPoints.map(pt => pt.price);
+      const dataPoints = solvedPoints.map(pt => Number(pt.growth.toFixed(2)));
+      const pointRadii = solvedPoints.map(pt => pt.isActive ? 7 : 4);
+      const pointBgColors = solvedPoints.map(pt => pt.isActive ? '#f43f5e' : '#38bdf8');
+      const pointBorderColors = solvedPoints.map(pt => pt.isActive ? '#ffffff' : '#38bdf8');
+      const pointBorderWidths = solvedPoints.map(pt => pt.isActive ? 2 : 1);
 
       reverseDCFChartInstance.data.labels = labels;
       reverseDCFChartInstance.data.datasets[0].data = dataPoints;
+      reverseDCFChartInstance.data.datasets[0].pointRadius = pointRadii;
+      reverseDCFChartInstance.data.datasets[0].pointBackgroundColor = pointBgColors;
+      reverseDCFChartInstance.data.datasets[0].pointBorderColor = pointBorderColors;
+      reverseDCFChartInstance.data.datasets[0].pointBorderWidth = pointBorderWidths;
       reverseDCFChartInstance.update();
     }
 
@@ -1568,12 +1681,26 @@
         dashRoeReadout.textContent = roePct;
 
         // Quality diagnosis badge
-        if (data.net_profit_margin > 0.15 && data.equity_multiplier < 2.5) {
+        if (data.negative_equity || state.totalEquity < 0) {
+          dashDupontBadge.textContent = "Warning: Negative Equity";
+        } else if (data.net_profit_margin > 0.15 && data.equity_multiplier < 2.5) {
           dashDupontBadge.textContent = "Quality: High Margin Leader";
         } else if (data.equity_multiplier >= 3.0) {
           dashDupontBadge.textContent = "Quality: Leverage Dependent";
         } else {
           dashDupontBadge.textContent = "Quality: Balanced Operations";
+        }
+
+        // Negative Equity Alert Banner
+        if (dupontNegativeEquityWarning) {
+          if (data.negative_equity || state.totalEquity < 0) {
+            dupontNegativeEquityWarning.classList.remove('hidden');
+            if (dupontNegativeEquityVal) {
+              dupontNegativeEquityVal.textContent = fmt(state.totalEquity, 1) + 'M';
+            }
+          } else {
+            dupontNegativeEquityWarning.classList.add('hidden');
+          }
         }
 
         // Attribution Waterfall
@@ -1583,6 +1710,7 @@
           dupontRoeDeltaBadge.textContent = `${signDelta}${(attr.delta_roe * 100).toFixed(1)}% vs Baseline`;
           dupontBaseRoeVal.textContent = (attr.base_roe * 100).toFixed(1) + '%';
 
+          // 1. Sequential Path Attribution
           const signM = attr.margin_effect >= 0 ? '+' : '';
           const signT = attr.turnover_effect >= 0 ? '+' : '';
           const signL = attr.leverage_effect >= 0 ? '+' : '';
@@ -1594,6 +1722,21 @@
           dupontMarginContribution.textContent = `${attr.pct_margin_contribution.toFixed(1)}% of ΔROE`;
           dupontTurnoverContribution.textContent = `${attr.pct_turnover_contribution.toFixed(1)}% of ΔROE`;
           dupontLeverageContribution.textContent = `${attr.pct_leverage_contribution.toFixed(1)}% of ΔROE`;
+
+          // 2. Order-Averaged (Shapley) Attribution
+          if (dupontShapleyMarginEffect) {
+            const signSM = attr.shapley_margin_effect >= 0 ? '+' : '';
+            const signST = attr.shapley_turnover_effect >= 0 ? '+' : '';
+            const signSL = attr.shapley_leverage_effect >= 0 ? '+' : '';
+
+            dupontShapleyMarginEffect.textContent = `${signSM}${(attr.shapley_margin_effect * 100).toFixed(1)}%`;
+            dupontShapleyTurnoverEffect.textContent = `${signST}${(attr.shapley_turnover_effect * 100).toFixed(1)}%`;
+            dupontShapleyLeverageEffect.textContent = `${signSL}${(attr.shapley_leverage_effect * 100).toFixed(1)}%`;
+
+            dupontShapleyMarginContrib.textContent = `${attr.shapley_pct_margin.toFixed(1)}% of ΔROE`;
+            dupontShapleyTurnoverContrib.textContent = `${attr.shapley_pct_turnover.toFixed(1)}% of ΔROE`;
+            dupontShapleyLeverageContrib.textContent = `${attr.shapley_pct_leverage.toFixed(1)}% of ΔROE`;
+          }
         }
 
       } catch (err) {
@@ -1848,6 +1991,7 @@
         badgePerpetualGrowth.textContent = state.perpetualGrowth.toFixed(1) + '%';
 
         updateCurrencyDOM();
+        updateIllustrativeBanner();
 
         // Trigger batch recalculation across all tabs
         await recalculateAll();
@@ -1859,6 +2003,12 @@
         showCalculating(false);
       }
     };
+
+    function updateIllustrativeBanner() {
+      if (!illustrativeNoticeBanner) return;
+      const isIllustrative = (state.ticker === 'BASELINE' || state.isDefaultOrPreset === true);
+      illustrativeNoticeBanner.classList.toggle('hidden', !isIllustrative);
+    }
 
     // Close search dropdown on click outside
     document.addEventListener('click', (e) => {
@@ -1920,6 +2070,7 @@
     document.querySelectorAll('.preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const t = btn.getAttribute('data-ticker');
+        state.isDefaultOrPreset = true;
         if (t === 'BASELINE') {
           window.activeCurrency = { code: 'USD', symbol: '$', name: 'US Dollar', exchange: 'US' };
           state.ticker = "BASELINE";
@@ -1970,6 +2121,7 @@
           badgePerpetualGrowth.textContent = "2.5%";
 
           updateCurrencyDOM();
+          updateIllustrativeBanner();
 
           recalculateAll();
         } else {
@@ -1986,6 +2138,7 @@
     // Initial Execution on Load
     function initApp() {
       updateCurrencyDOM();
+      updateIllustrativeBanner();
       initCashFlowChart();
       initReverseDCFChart();
       recalculateAll();

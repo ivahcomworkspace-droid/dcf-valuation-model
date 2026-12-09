@@ -58,3 +58,81 @@ def test_dupont_delta_attribution():
     assert pytest.approx(attr.margin_effect, abs=1e-5) == 0.10
     assert pytest.approx(attr.turnover_effect, abs=1e-5) == 0.0
     assert pytest.approx(attr.leverage_effect, abs=1e-5) == 0.0
+
+
+def test_dupont_negative_equity_raises_or_flags():
+    """Verifies that negative shareholders_equity raises ValueError or sets negative_equity flag."""
+    # By default, negative equity raises ValueError
+    with pytest.raises(ValueError, match="negative"):
+        calculate_dupont_3stage(
+            net_income=50.0,
+            revenue=500.0,
+            total_assets=1000.0,
+            shareholders_equity=-150.0
+        )
+
+    # When allow_negative_equity=True, sets negative_equity=True flag
+    res = calculate_dupont_3stage(
+        net_income=50.0,
+        revenue=500.0,
+        total_assets=1000.0,
+        shareholders_equity=-150.0,
+        allow_negative_equity=True
+    )
+    assert hasattr(res, "negative_equity")
+    assert res.negative_equity is True
+
+
+def test_dupont_near_zero_delta_roe_guard():
+    """Verifies that when abs(delta_roe) < 1e-5, percent contributions are guarded to 0.0."""
+    t0 = calculate_dupont_3stage(100.0, 1000.0, 1000.0, 500.0)  # ROE = 20.0%
+    # Minimal perturbation with |delta_roe| < 1e-5
+    t1 = calculate_dupont_3stage(100.001, 1000.0, 1000.0, 500.0)
+    delta_roe = t1.roe - t0.roe
+    assert abs(delta_roe) < 1e-5
+
+    attr = decompose_dupont_delta(t0, t1)
+    assert attr.pct_margin_contribution == 0.0
+    assert attr.pct_turnover_contribution == 0.0
+    assert attr.pct_leverage_contribution == 0.0
+    assert attr.shapley_pct_margin == 0.0
+    assert attr.shapley_pct_turnover == 0.0
+    assert attr.shapley_pct_leverage == 0.0
+
+
+def test_dupont_shapley_attribution():
+    """
+    Verifies that order-averaged Shapley attribution:
+    1. Sums exactly to delta_roe with zero residual: shapley_M + shapley_T + shapley_L == delta_roe.
+    2. Exactly matches the average across all 6 ordering permutations.
+    """
+    # Period 0: Margin=10%, Turnover=1.0x, Leverage=2.0x -> ROE=20%
+    t0 = calculate_dupont_3stage(100.0, 1000.0, 1000.0, 500.0)
+    # Period 1: Margin=12%, Turnover=1.1x, Leverage=2.2x -> ROE=29.04%
+    t1 = calculate_dupont_3stage(132.0, 1100.0, 1000.0, 454.5454545)
+
+    attr = decompose_dupont_delta(t0, t1)
+
+    # Has Shapley fields
+    assert hasattr(attr, "shapley_margin_effect")
+    assert hasattr(attr, "shapley_turnover_effect")
+    assert hasattr(attr, "shapley_leverage_effect")
+
+    # Sum of Shapley effects equals delta_roe exactly within 1e-9
+    shapley_sum = attr.shapley_margin_effect + attr.shapley_turnover_effect + attr.shapley_leverage_effect
+    assert pytest.approx(shapley_sum, abs=1e-9) == attr.delta_roe
+
+    # Verify against manual 6-permutation average for factor M
+    M0, T0, L0 = t0.net_profit_margin, t0.asset_turnover, t0.equity_multiplier
+    M1, T1, L1 = t1.net_profit_margin, t1.asset_turnover, t1.equity_multiplier
+    dM = M1 - M0
+    # Permutations:
+    # M-T-L: dM * T0 * L0
+    # M-L-T: dM * T0 * L0
+    # T-M-L: dM * T1 * L0
+    # L-M-T: dM * T0 * L1
+    # T-L-M: dM * T1 * L1
+    # L-T-M: dM * T1 * L1
+    expected_shapley_M = (2*dM*T0*L0 + dM*T1*L0 + dM*T0*L1 + 2*dM*T1*L1) / 6.0
+    assert pytest.approx(attr.shapley_margin_effect, abs=1e-9) == expected_shapley_M
+

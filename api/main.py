@@ -69,6 +69,7 @@ class DCFValuationRequest(BaseModel):
     shares: float = Field(..., gt=0, description="Diluted shares outstanding in Millions")
     cash: float = Field(default=0.0, ge=0, description="Cash & cash equivalents in Millions")
     debt: float = Field(default=0.0, ge=0, description="Total debt in Millions")
+    mid_year: bool = Field(default=False, description="Use mid-year discounting convention (t - 0.5)")
 
 
 class DCFValuationResponse(BaseModel):
@@ -78,9 +79,10 @@ class DCFValuationResponse(BaseModel):
     net_debt: float
     terminal_value: float
     pv_terminal_value: float
-    terminal_value_pct: float
+    terminal_value_pct: Optional[float] = None
     sum_pv_fcff: float
     projections: List[CashFlowItem]
+    terminal_discount_factor: Optional[float] = None
 
 
 class ReverseDCFRequest(BaseModel):
@@ -103,6 +105,8 @@ class ReverseDCFResponse(BaseModel):
     iterations: int
     validation_price: float
     pricing_error: float
+    bracket_used: List[float]
+    residual: float
 
 
 class DuPontPeriodMetrics(BaseModel):
@@ -121,12 +125,20 @@ class DuPontAttributionResponse(BaseModel):
     base_roe: float
     current_roe: float
     delta_roe: float
+    # Sequential path attribution
     margin_effect: float
     turnover_effect: float
     leverage_effect: float
     pct_margin_contribution: float
     pct_turnover_contribution: float
     pct_leverage_contribution: float
+    # Order-averaged (Shapley) attribution
+    shapley_margin_effect: float = 0.0
+    shapley_turnover_effect: float = 0.0
+    shapley_leverage_effect: float = 0.0
+    shapley_pct_margin: float = 0.0
+    shapley_pct_turnover: float = 0.0
+    shapley_pct_leverage: float = 0.0
 
 
 class DuPontAnalysisResponse(BaseModel):
@@ -134,6 +146,7 @@ class DuPontAnalysisResponse(BaseModel):
     asset_turnover: float
     equity_multiplier: float
     roe: float
+    negative_equity: bool = False
     attribution: Optional[DuPontAttributionResponse] = None
 
 
@@ -414,7 +427,8 @@ async def calculate_dcf_endpoint(req: DCFValuationRequest):
             perpetual_growth=req.perpetual_growth,
             shares=req.shares,
             cash=req.cash,
-            debt=req.debt
+            debt=req.debt,
+            mid_year=req.mid_year
         )
         res = calculate_dcf(params)
 
@@ -437,7 +451,8 @@ async def calculate_dcf_endpoint(req: DCFValuationRequest):
             pv_terminal_value=res.pv_terminal_value,
             terminal_value_pct=res.terminal_value_pct,
             sum_pv_fcff=res.sum_pv_fcff,
-            projections=projections
+            projections=projections,
+            terminal_discount_factor=res.terminal_discount_factor
         )
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -470,10 +485,18 @@ async def reverse_dcf_endpoint(req: ReverseDCFRequest):
             solver_method=sol.solver_method,
             iterations=sol.iterations,
             validation_price=sol.validation_price,
-            pricing_error=sol.pricing_error
+            pricing_error=sol.pricing_error,
+            bracket_used=[sol.bracket_used[0], sol.bracket_used[1]],
+            residual=sol.residual
         )
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        err_msg = str(e)
+        if "bracket" in err_msg.lower() or "unable to bracket" in err_msg.lower():
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Unable to bracket root: target share price ${req.target_price:.2f} cannot be resolved within valid growth boundaries."
+            )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=err_msg)
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
 
@@ -510,7 +533,13 @@ async def dupont_analysis_endpoint(req: DuPontAnalysisRequest):
                 leverage_effect=attr.leverage_effect,
                 pct_margin_contribution=attr.pct_margin_contribution,
                 pct_turnover_contribution=attr.pct_turnover_contribution,
-                pct_leverage_contribution=attr.pct_leverage_contribution
+                pct_leverage_contribution=attr.pct_leverage_contribution,
+                shapley_margin_effect=attr.shapley_margin_effect,
+                shapley_turnover_effect=attr.shapley_turnover_effect,
+                shapley_leverage_effect=attr.shapley_leverage_effect,
+                shapley_pct_margin=attr.shapley_pct_margin,
+                shapley_pct_turnover=attr.shapley_pct_turnover,
+                shapley_pct_leverage=attr.shapley_pct_leverage
             )
 
         return DuPontAnalysisResponse(
@@ -518,6 +547,7 @@ async def dupont_analysis_endpoint(req: DuPontAnalysisRequest):
             asset_turnover=curr_res.asset_turnover,
             equity_multiplier=curr_res.equity_multiplier,
             roe=curr_res.roe,
+            negative_equity=curr_res.negative_equity,
             attribution=attribution_data
         )
     except ValueError as e:

@@ -32,6 +32,8 @@ class ReverseDCFResult:
     solver_method: str
     validation_price: float           # Re-evaluated price using implied growth to verify accuracy
     pricing_error: float              # |validation_price - target_price|
+    bracket_used: Tuple[float, float] = (-0.95, 3.00)  # Search interval [low, high]
+    residual: float = 0.0             # Real pricing error |validation_price - target_price|
 
 
 def _objective_function(
@@ -206,5 +208,7 @@ def solve_implied_growth(
         iterations=iterations,
         solver_method=solver_method,
         validation_price=validation_price,
-        pricing_error=pricing_error
+        pricing_error=pricing_error,
+        bracket_used=(low, high),
+        residual=pricing_error
     )

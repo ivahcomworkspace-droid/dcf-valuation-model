@@ -106,3 +106,64 @@ def test_reverse_dcf_error_handling():
             perpetual_growth=0.025,
             shares=20.0
         )
+
+
+def test_reverse_dcf_solver_method_is_brentq():
+    """Verifies that SciPy BrentQ is the active solver method and outputs bracket_used and residual."""
+    res = solve_implied_growth(
+        target_price=92.12,
+        base_fcff=100.0,
+        wacc=0.09,
+        perpetual_growth=0.025,
+        shares=20.0,
+        cash=50.0,
+        debt=200.0
+    )
+    assert res.solver_method == "scipy.optimize.brentq"
+    assert hasattr(res, "bracket_used")
+    assert isinstance(res.bracket_used, tuple)
+    assert len(res.bracket_used) == 2
+    assert res.bracket_used[0] < res.bracket_used[1]
+    assert hasattr(res, "residual")
+    assert pytest.approx(res.residual, abs=1e-9) == abs(res.validation_price - 92.12)
+
+
+def test_reverse_dcf_roundtrip_range():
+    """
+    Roundtrip test: forward DCF at growth g -> price -> reverse solve -> g,
+    asserting equal within 1e-6 across a range of g and wacc values.
+    """
+    g_values = [-0.10, -0.05, 0.0, 0.05, 0.08, 0.15, 0.30]
+    wacc_values = [0.07, 0.09, 0.12]
+
+    for wacc in wacc_values:
+        for g in g_values:
+            forward_p = DCFParameters(
+                base_fcff=100.0,
+                growth_rate_5yr=g,
+                wacc=wacc,
+                perpetual_growth=0.025,
+                shares=20.0,
+                cash=50.0,
+                debt=200.0
+            )
+            fwd_res = calculate_dcf(forward_p)
+            price = fwd_res.intrinsic_value_per_share
+
+            # Reverse solve
+            rev_res = solve_implied_growth(
+                target_price=price,
+                base_fcff=100.0,
+                wacc=wacc,
+                perpetual_growth=0.025,
+                shares=20.0,
+                cash=50.0,
+                debt=200.0,
+                tol=1e-8
+            )
+
+            assert pytest.approx(rev_res.implied_growth_rate, abs=1e-6) == g, (
+                f"Failed roundtrip for g={g}, wacc={wacc}: got {rev_res.implied_growth_rate}"
+            )
+            assert rev_res.residual < 1e-5
+
